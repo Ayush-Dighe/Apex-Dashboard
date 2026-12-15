@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Apex OBD2 Cockpit</title>
+<meta name="claude:search" content="A landscape car cockpit for phones that shows live OBD2 data from a Bluetooth ELM327 adapter. Two big dials for speed and RPM with a centre column for gear, temperatures and more. Themes inspired by Lamborghini segmented digital clusters and Audi virtual cockpit needle dials. Multiple customisable dashboards, shift light and demo mode.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ln:#2a2f3c;--tx:#f1f3f8;--dim:#8a93a6;--ok:#34d6a0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0;background:#06070a;overflow:hidden}
+body{color:var(--tx);font-family:'Oxanium',system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;--ac:#ffd400;--hot:#ff3322;background:repeating-linear-gradient(120deg,#09090c 0 14px,#0c0c10 14px 15px)}
+#app[data-th=audi]{--ac:#fff;--hot:#e4002b;background:radial-gradient(ellipse at 50% 42%,#171d29,#07090d 72%)}
+#app[data-th=bmw]{--ac:#ffa23a;--hot:#ff3b30;background:radial-gradient(ellipse at 50% 35%,#1c2f9c,#0b1256 55%,#040620)}
+#app[data-th=dodge]{--ac:#ff3d1f;--hot:#ffb400;background:repeating-conic-gradient(#09090b 0 25%,#0e0e12 0 50%) 0 0/8px 8px}
+#app[data-th=ferr]{--ac:#e8101f;--hot:#ffd400;background:radial-gradient(ellipse at 50% 40%,#2a0608,#0a0203 70%)}
+#app[data-th=amg]{--ac:#dfe5f0;--hot:#ff2a2a;background:linear-gradient(160deg,#171a21,#07080b 60%,#12141a)}
+#app[data-th=jdm]{--ac:#ff5a1f;--hot:#e6001a;background:linear-gradient(180deg,#1b1c21,#0b0c0f)}
+#app[data-th=f1]{--ac:#ffcf00;--hot:#ff2a2a;background:repeating-conic-gradient(#08090c 0 25%,#0d0f13 0 50%) 0 0/6px 6px}
+#app[data-th=vw]{--ac:#e2001a;--hot:#ffb400;background:radial-gradient(ellipse at 50% 50%,#1b1014,#07070a 70%)}
+#app[data-th=supra]{--ac:#eb0a1e;--hot:#ffb400;background:linear-gradient(160deg,#17191e,#08090b)}
+#app[data-th=bug]{--ac:#3b7bff;--hot:#ff5a3c;background:radial-gradient(ellipse at 30% 40%,#0c1c40,#04060d 70%)}
+#app[data-th=mcl]{--ac:#fff;--hot:#ff2a2a;background:#000}
+@media (orientation:portrait){#app{inset:auto;top:0;left:100%;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}}
+#app.shift::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 5px var(--hot),inset 0 0 70px var(--hot);animation:fl .16s steps(2) infinite;z-index:5}
+@keyframes fl{50%{opacity:.1}}
+header{display:flex;align-items:center;gap:6px;padding:5px 12px;height:40px;flex:none}
+.brand{font-weight:800;font-style:italic;letter-spacing:.06em;margin-right:auto;font-size:15px}
+.pill{font-size:12px;padding:3px 9px;border:1px solid var(--ln);border-radius:20px;color:var(--dim)}
+.pill.on{color:var(--ok);border-color:var(--ok)}
+button,select,input{font:inherit;color:inherit}
+.btn{background:#141822;border:1px solid var(--ln);border-radius:8px;padding:5px 10px;font-size:13px;font-weight:600;cursor:pointer}
+.btn.pr{background:var(--ac);color:#111;border-color:var(--ac)}
+.btn.dg{color:var(--hot)}.btn.sel{border-color:var(--ac);color:var(--ac)}
+#bd{display:none}.edit #bd{display:block}
+main{flex:1;min-height:0;display:grid;grid-template-columns:1fr minmax(150px,.62fr) 1fr;gap:8px;padding:0 12px}
+.dc{min-width:0;min-height:0}
+svg{width:100%;height:100%;display:block}
+#mid{display:flex;flex-direction:column;gap:7px;min-height:0;justify-content:center}
+.mi{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:4px 12px;background:#13141b;border-left:4px solid var(--ac);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)}
+.mi:first-child.num{flex:2.2}
+[data-th=audi] .mi,[data-th=bmw] .mi{background:none;border-left:0;border-bottom:1px solid #3a4150;clip-path:none}
+.mi .l{color:var(--dim);font-size:12px}
+.mi .u{color:var(--dim);font-size:12px}
+.mi .v{font-weight:800;font-style:italic;font-size:clamp(20px,8vh,44px);line-height:1.05}
+[data-th=audi] .mi .v,[data-th=bmw] .mi .v{font-weight:600;font-style:normal}
+.mi:first-child.num .v{font-size:clamp(40px,22vh,120px)}
+.mi.bar .r{display:flex;justify-content:space-between;align-items:baseline}
+.mi.bar .v{font-size:clamp(15px,5.5vh,26px)}
+.tk{height:7px;background:#242836;transform:skewX(-20deg);margin-top:3px}
+.f{height:100%;width:0;background:var(--ac)}
+.bad .v{color:var(--hot)}.bad .f{background:var(--hot)}
+.add{display:grid;place-items:center;color:var(--ac);font-size:28px;border:2px dashed var(--ln);background:none;clip-path:none;flex:.6}
+.edit [data-k]{outline:2px dashed var(--ac);outline-offset:-2px;cursor:pointer}
+.sg{stroke:#1d1f27;stroke-width:6.5}.sg.hot{stroke:#4a1a1a}.sg.on{stroke:var(--ac)}.sg.hot.on{stroke:var(--hot)}
+.hx{fill:none;stroke:#2a2c36;stroke-width:2}
+.at{fill:none;stroke:#2b303b;stroke-width:3}.ar{fill:none;stroke:var(--hot);stroke-width:3;opacity:.8}.af{fill:none;stroke:#fff;stroke-width:5}
+.tl{stroke:#6b7385;stroke-width:1.5}.tl.mj{stroke:#d7dbe6;stroke-width:2.5}.tl.hot{stroke:var(--hot)}
+.nd line{stroke:var(--hot);stroke-width:4}
+.bt{fill:none;stroke:#1a2680;stroke-width:30;opacity:.85}
+.dr{fill:none;stroke:#d40000;stroke-width:9}.dk{stroke:#e9ebf0;stroke-width:3}.dk.mn{stroke:#777c88;stroke-width:1.5}.dx{fill:#f2f4f8;font-size:19px;font-weight:800}.ndl{fill:var(--ac);stroke:#7a0d00;stroke-width:1}.dbx{fill:#050506;stroke:#3a3a40;stroke-width:1.5}
+[data-th=dodge] .dv{font-style:normal;font-weight:800;font-size:30px;fill:#ff3d1f}[data-th=dodge] .mi{border-left-width:6px}
+[data-th=ferr] .dk,[data-th=jdm] .dk{stroke:#111}[data-th=ferr] .dk.mn,[data-th=jdm] .dk.mn{stroke:#555}[data-th=ferr] .dx,[data-th=jdm] .dx{fill:#111}
+[data-th=ferr] .dv{font-style:italic;font-weight:800;font-size:38px;fill:#111}[data-th=ferr] .bad .dv{fill:#c00000}[data-th=ferr] .du,[data-th=ferr] .dn,[data-th=jdm] .du,[data-th=jdm] .dn{fill:#333}
+[data-th=jdm] .dv{font-style:normal;font-weight:800;font-size:28px;fill:#ffb000}
+[data-th=amg] .bf{filter:drop-shadow(0 0 4px #ff3b3b99)}[data-th=amg] .tx{fill:#9fb0c8}
+.fl{fill:#1b1d22}.fl.g.on{fill:#22d36a}.fl.r.on{fill:#ff2a2a}.fl.b.on{fill:#3ea0ff}[data-th=f1] .dv{font-size:92px;font-style:normal;font-weight:800;letter-spacing:-.02em}
+[data-th=vw] .bf{filter:drop-shadow(0 0 5px #e2001aaa)}[data-th=vw] .tx{fill:#d7dbe4;font-size:14px;font-weight:600}[data-th=vw] .nd line{stroke:#fff}[data-th=vw] .dv{font-style:normal;font-weight:600;font-size:62px}[data-th=vw] .mi{background:repeating-linear-gradient(0deg,#e2001a14 0 3px,transparent 3px 9px),repeating-linear-gradient(90deg,#e2001a14 0 3px,transparent 3px 9px),#13141b}[data-th=vw] .mi.add{background:none}
+[data-th=supra] .dv{font-style:italic;font-weight:800;font-size:62px}.sx{fill:#e9ebf0;font-size:17px;font-weight:700;font-style:italic}.mk{fill:#fff}
+[data-th=bug] .tx{fill:#d9a066;font-size:14px;font-weight:600}[data-th=bug] .dk{stroke:#d9a066}[data-th=bug] .dk.mn{stroke:#7a5a3a}[data-th=bug] .nd line{stroke:#d9a066}[data-th=bug] .dv{font-style:normal;font-weight:400;font-size:66px;fill:#f3f6ff}[data-th=bug] .bf{filter:drop-shadow(0 0 5px #3b7bffaa)}.bo{fill:none;stroke:#d9a066;stroke-width:1.5;opacity:.7}
+[data-th=mcl] main{grid-template-columns:1fr}[data-th=mcl] #mid,[data-th=mcl] #R{display:none}
+.mt{stroke:#1b1e25;stroke-width:7}.mt.hot{stroke:#4a1212}.mt.on{stroke:#f4f5f8}.mt.hot.on{stroke:#ff2a2a}.mt.tip{stroke:#fff;stroke-width:13}.me{fill:none;stroke:#5a6272;stroke-width:3}
+.mno{fill:#fff;font-size:30px;font-weight:700;font-style:italic;paint-order:stroke;stroke:#000;stroke-width:8px;stroke-linejoin:round}
+.mv{fill:#fff;font-size:124px;font-weight:600;font-style:italic}.mg{fill:#fff;font-size:210px;font-weight:600;font-style:italic}.mu{fill:#aab1c0;font-size:24px}.mq{fill:#6b7385;font-size:17px;font-weight:600}.bv{fill:#fff;font-size:34px;font-weight:600;font-style:italic}
+.bt2{stroke:#262a33;stroke-width:4}.bt2.hot{stroke:#7a1818}.bt2.on{stroke:#f2f3f6}.bt2.on.hot{stroke:#ff2a2a}
+.chip rect{fill:#14161b;stroke:#2e333d}.chip text{fill:#5d6575;font-size:15px;font-weight:700;text-anchor:middle}.chip.on rect{fill:var(--hot);stroke:var(--hot)}.chip.ok.on rect{fill:#1f9d6b;stroke:#1f9d6b}.chip.on text{fill:#fff}
+.sb{fill:#202228}.sbt{fill:#c9ced9;font-size:19px;font-weight:600}.bf{fill:none;stroke-width:30}.br{fill:none;stroke:var(--hot);stroke-width:30;opacity:.55}
+[data-th=bmw] .tx{fill:#d6dcff;font-size:14px}[data-th=bmw] .dv{font-weight:600;font-style:normal;font-size:54px}[data-th=bmw] .mi{border-bottom-color:#3b4ba8}[data-th=bmw] .tk{background:#1a2670}
+.tx{fill:#7c8498;font-size:13px;font-weight:600}
+.dv{fill:var(--tx);font-size:60px;font-weight:800;font-style:italic}
+[data-th=audi] .dv{font-weight:600;font-style:normal;font-size:56px}
+.du{fill:var(--dim);font-size:15px}.dn{fill:var(--dim);font-size:15px}
+.bad .dv{fill:var(--hot)}
+nav{display:flex;gap:6px;padding:5px 12px;height:38px;flex:none;overflow-x:auto}
+nav .btn{white-space:nowrap}
+#sh{position:absolute;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:9}
+#sh.o{display:flex}
+#shc{background:#10141d;width:min(440px,92%);max-height:92%;overflow:auto;border:1px solid var(--ac);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+#shc h3{margin:0;font-size:17px}
+#shc label{display:flex;flex-direction:column;gap:5px;color:var(--dim);font-size:13px}
+#shc select,#shc input{background:#141822;border:1px solid var(--ln);border-radius:8px;padding:8px;font-size:16px;color:var(--tx)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row .btn{flex:1}
+p.n{margin:0;color:var(--dim);font-size:13px;line-height:1.5}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <span class="brand">APEX</span>
+  <span class="pill" id="st">Demo</span>
+  <button class="btn" id="bd">Dashboard</button>
+  <button class="btn" id="bc">Connect</button>
+  <button class="btn" id="be">Edit</button>
+  <button class="btn" id="bs">⚙</button>
+  <button class="btn" id="bf">⛶</button>
+</header>
+<main><div class="dc" id="L" data-k="L"></div><div id="mid"></div><div class="dc" id="R" data-k="R"></div></main>
+<nav id="tabs"></nav>
+<div id="sh"><div id="shc"></div></div>
+</div>
+<script>
+const M={
+rpm:{n:'Engine speed',u:'rpm',pid:'010C',max:8000,f:b=>(b[0]*256+b[1])/4},
+spd:{n:'Speed',u:'km/h',pid:'010D',max:300,f:b=>b[0]},
+cool:{n:'Coolant',u:'°C',pid:'0105',max:130,hi:105,f:b=>b[0]-40},
+oil:{n:'Oil temp',u:'°C',pid:'015C',max:150,hi:125,f:b=>b[0]-40},
+iat:{n:'Intake air',u:'°C',pid:'010F',max:80,hi:60,f:b=>b[0]-40},
+thr:{n:'Throttle',u:'%',pid:'0111',max:100,f:b=>b[0]*100/255},
+load:{n:'Engine load',u:'%',pid:'0104',max:100,hi:95,f:b=>b[0]*100/255},
+fuel:{n:'Fuel level',u:'%',pid:'012F',max:100,lo:10,f:b=>b[0]*100/255},
+volt:{n:'Battery',u:'V',pid:'0142',max:16,lo:11.8,d:1,f:b=>(b[0]*256+b[1])/1000},
+map:{n:'Manifold pressure',u:'kPa',pid:'010B',max:255,f:b=>b[0]},
+maf:{n:'Air flow',u:'g/s',pid:'0110',max:300,d:1,f:b=>(b[0]*256+b[1])/100},
+gear:{n:'Gear (estimated)',u:'',max:7,derived:1}
+};
+const BMW_P={name:'BMW',th:'bmw',L:'spd',R:'rpm',mid:[{m:'gear',t:'num'},{m:'cool',t:'bar'},{m:'fuel',t:'bar'},{m:'volt',t:'bar'}]};
+const DODGE_P={name:'Hellcat',th:'dodge',L:'rpm',R:'spd',mid:[{m:'gear',t:'num'},{m:'oil',t:'bar'},{m:'cool',t:'bar'},{m:'volt',t:'bar'}]};
+const FERR_P={name:'Maranello',th:'ferr',L:'rpm',R:'spd',mid:[{m:'gear',t:'num'},{m:'cool',t:'bar'},{m:'oil',t:'bar'},{m:'volt',t:'bar'}]};
+const AMG_P={name:'AMG',th:'amg',L:'spd',R:'rpm',mid:[{m:'gear',t:'num'},{m:'cool',t:'bar'},{m:'thr',t:'bar'},{m:'fuel',t:'bar'}]};
+const JDM_P={name:'Skyline',th:'jdm',L:'spd',R:'rpm',mid:[{m:'gear',t:'num'},{m:'oil',t:'bar'},{m:'cool',t:'bar'},{m:'volt',t:'bar'}]};
+const MCL_P={name:'McLaren',th:'mcl',L:'rpm',R:'spd',mid:[{m:'cool',t:'bar'},{m:'fuel',t:'bar'}]};
+const BUG_P={name:'Bugatti',th:'bug',L:'spd',R:'rpm',mid:[{m:'gear',t:'num'},{m:'cool',t:'bar'},{m:'oil',t:'bar'},{m:'volt',t:'bar'}]};
+const SUPRA_P={name:'Supra',th:'supra',L:'rpm',R:'spd',mid:[{m:'gear',t:'num'},{m:'cool',t:'bar'},{m:'oil',t:'bar'},{m:'volt',t:'bar'}]};
+const F1_P={name:'F1',th:'f1',L:'spd',R:'rpm',mid:[{m:'gear',t:'num'},{m:'cool',t:'bar'},{m:'thr',t:'bar'},{m:'volt',t:'bar'}]};
+const VW_P={name:'GTI Sport',th:'vw',L:'spd',R:'rpm',mid:[{m:'gear',t:'num'},{m:'cool',t:'bar'},{m:'oil',t:'bar'},{m:'fuel',t:'bar'}]};
+const PRESETS=[
+{name:'Huracán',th:'lambo',L:'spd',R:'rpm',mid:[{m:'gear',t:'num'},{m:'cool',t:'bar'},{m:'thr',t:'bar'},{m:'volt',t:'bar'}]},
+{name:'Virtual',th:'audi',L:'spd',R:'rpm',mid:[{m:'gear',t:'num'},{m:'cool',t:'bar'},{m:'fuel',t:'bar'}]},
+SUPRA_P
+];
+PRESETS.push(DODGE_P,AMG_P,F1_P,VW_P,MCL_P,BUG_P);let D=JSON.parse(JSON.stringify(PRESETS)),cur=0,S={shift:6500,mph:false},edit=false,demo=true,live=false,vals={};
+try{const r=JSON.parse(localStorage.getItem('apex-cockpit-v1')||'null');if(r&&r.D&&r.D.length){D=r.D;cur=Math.min(r.cur||0,D.length-1);S=Object.assign(S,r.S);if(!r.b)D.push(JSON.parse(JSON.stringify(BMW_P)));if((r.b||0)<2)D.push(JSON.parse(JSON.stringify(DODGE_P)));if((r.b||0)<3)[FERR_P,AMG_P,JDM_P].forEach(p=>D.push(JSON.parse(JSON.stringify(p))));if((r.b||0)<5)[F1_P,VW_P].forEach(p=>D.push(JSON.parse(JSON.stringify(p))));if((r.b||0)<6)[SUPRA_P,MCL_P,BUG_P].forEach(p=>D.push(JSON.parse(JSON.stringify(p))));D=D.filter(d=>!['led','tsl','bmw','ferr','jdm'].includes(d.th)&&!(d.name==='Engine'&&d.th==='lambo'));if(!D.length)D=JSON.parse(JSON.stringify(PRESETS));cur=Math.min(cur,D.length-1)}}catch(e){}
+function save(){try{localStorage.setItem('apex-cockpit-v1',JSON.stringify({D,cur,S,b:6}))}catch(e){}}
+const $=id=>document.getElementById(id);
+const info=m=>{const x=M[m];return m==='spd'&&S.mph?{...x,u:'mph',max:200}:x};
+const conv=(m,v)=>m==='spd'&&S.mph?v*0.621371:v;
+const NICE=[1,2,5,10,20,25,50,100,200,250,500,1000],nice=mx=>NICE.find(s=>mx/s<=10);
+
+function dial(m,th,side){if(th==='mcl')return side==='L'?mclSVG():'';
+  const x=info(m),hi=m==='rpm'?S.shift:x.hi,st=nice(x.max),k=x.max>=1000?1000:1,N=48,f=n=>n.toFixed(1);
+  const P=(r,p)=>{const a=(135+270*p)*Math.PI/180;return[150+r*Math.cos(a),150+r*Math.sin(a)]};
+  const ln=(c,a,b)=>`<line class="${c}" x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}"/>`;
+  let s='<svg viewBox="0 0 300 300">';if(th==='bmw')return bmwDial(m,x,hi,st,k,side);if(th==='dodge')return dodgeDial(m,x,hi,st,k,side);if(th==='ferr'||th==='jdm')return faceDial(m,x,hi,st,k,side,th);if(th==='amg')return amgDial(m,x,hi,st,k,side);if(th==='f1')return f1Dial(m,x,hi,st,k);if(th==='vw')return vwDial(m,x,hi,st,k,side);if(th==='supra')return supraDial(m,x,hi,st,k,side);if(th==='bug')return bugDial(m,x,hi,st,k,side);
+  if(th==='lambo'){
+    s+='<polygon class="hx" points="'+[0,1,2,3,4,5].map(i=>f(150+60*Math.cos(i*Math.PI/3))+','+f(150+60*Math.sin(i*Math.PI/3))).join(' ')+'"/>';
+    for(let i=0;i<N;i++){const p=(i+.5)/N;s+=ln('sg'+(hi!=null&&p*x.max>=hi?' hot':''),P(106,p),P(124+i*.35,p))}
+  }else{
+    const A='M56.66 243.34A132 132 0 1 1 243.34 243.34';
+    s+=`<path class="at" d="${A}" pathLength="100" stroke-dasharray="100 100"/>`;
+    if(hi!=null)s+=`<path class="ar" d="${A}" pathLength="100" stroke-dasharray="0 ${100*hi/x.max} ${Math.max(0,100*(1-hi/x.max))} 100"/>`;
+    s+=`<path class="af" d="${A}" pathLength="100" stroke-dasharray="0 100"/>`;
+    for(let v=0;v<=x.max+1e-9;v+=st/5){const mj=Math.abs(v/st-Math.round(v/st))<1e-6;s+=ln('tl'+(mj?' mj':'')+(hi!=null&&v>=hi?' hot':''),P(mj?113:120,v/x.max),P(127,v/x.max))}
+    s+='<g class="nd" transform="rotate(135 150 150)"><line x1="236" y1="150" x2="276" y2="150"/></g>';
+  }
+  for(let v=0;v<=x.max+1e-9;v+=st){const q=P(th==='lambo'?88:96,v/x.max);s+=`<text class="tx" x="${f(q[0])}" y="${f(q[1])}" text-anchor="middle" dominant-baseline="middle">${v/k}</text>`}
+  s+=`<text class="dv" x="150" y="${th==='lambo'?168:176}" text-anchor="middle">--</text><text class="du" x="150" y="${th==='lambo'?192:200}" text-anchor="middle">${x.u}${k>1?' ×1000':''}</text><text class="dn" x="150" y="272" text-anchor="middle">${x.n}</text></svg>`;
+  return s;
+}
+function bmwDial(m,x,hi,st,k,side){
+  const R=side==='R',f=n=>n.toFixed(1),P=[[200,260],[90,150],[200,40]].map(a=>[R?300-a[0]:a[0],a[1]]),d=`M${P[0]} L${P[1]} L${P[2]}`,tx=R?110:190,
+  pt=p=>{const a=p<.5?P[0]:P[1],b=p<.5?P[1]:P[2],t=p<.5?p*2:p*2-1;return[a[0]+(b[0]-a[0])*t+(R?1:-1)*.707*32,a[1]+(b[1]-a[1])*t+(p<.5?.707:-.707)*32]};
+  let s=`<svg viewBox="0 0 300 300"><defs><linearGradient id="g${side}" gradientUnits="userSpaceOnUse" x1="0" y1="260" x2="0" y2="40"><stop offset="0" stop-color="#ff7a2f"/><stop offset=".55" stop-color="#ffc9a0"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><path class="bt" d="${d}" pathLength="100"/>`;
+  if(hi!=null)s+=`<path class="br" d="${d}" pathLength="100" stroke-dasharray="0 ${100*hi/x.max} ${Math.max(0,100*(1-hi/x.max))} 100"/>`;
+  s+=`<path class="bf" d="${d}" pathLength="100" stroke="url(#g${side})" stroke-dasharray="0 100"/>`;
+  for(let v=0;v<=x.max+1e-9;v+=st){const q=pt(v/x.max);s+=`<text class="tx" x="${f(q[0])}" y="${f(q[1])}" text-anchor="middle" dominant-baseline="middle">${v/k}</text>`}
+  return s+`<text class="dv" x="${tx}" y="170" text-anchor="middle">--</text><text class="du" x="${tx}" y="194" text-anchor="middle">${x.u}${k>1?' ×1000':''}</text><text class="dn" x="${R?122:178}" y="218" text-anchor="${R?'end':'start'}" style="font-size:12px">${x.n}</text></svg>`;
+}
+function dodgeDial(m,x,hi,st,k,side){
+  const f=n=>n.toFixed(1),P=(r,p)=>{const a=(135+270*p)*Math.PI/180;return[150+r*Math.cos(a),150+r*Math.sin(a)]},
+  ln=(c,a,b)=>`<line class="${c}" x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}"/>`;
+  let s=`<svg viewBox="0 0 300 300"><defs><linearGradient id="dg${side}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b4bac4"/><stop offset=".5" stop-color="#2b2e34"/><stop offset="1" stop-color="#8a909a"/></linearGradient></defs><circle cx="150" cy="150" r="147" fill="url(#dg${side})"/><circle cx="150" cy="150" r="139" fill="#0a0a0c"/>`;
+  if(hi!=null&&hi<x.max){const a=P(122,hi/x.max),b=P(122,1),sp=270*(1-hi/x.max);s+=`<path class="dr" d="M${f(a[0])} ${f(a[1])}A122 122 0 ${sp>180?1:0} 1 ${f(b[0])} ${f(b[1])}"/>`}
+  for(let v=0;v<=x.max+1e-9;v+=st/2){const mj=Math.abs(v/st-Math.round(v/st))<1e-6,p=v/x.max;s+=ln('dk'+(mj?'':' mn'),P(mj?112:120,p),P(130,p))}
+  for(let v=0;v<=x.max+1e-9;v+=st){const q=P(92,v/x.max);s+=`<text class="dx" x="${f(q[0])}" y="${f(q[1])}" text-anchor="middle" dominant-baseline="middle">${v/k}</text>`}
+  return s+`<rect class="dbx" x="98" y="210" width="104" height="34" rx="3"/><text class="dv" x="150" y="237" text-anchor="middle">--</text><text class="du" x="150" y="258" text-anchor="middle" style="font-size:12px">${x.u}${k>1?' ×1000':''}</text><text class="dn" x="150" y="274" text-anchor="middle" style="font-size:12px">${x.n}</text><g class="nd" transform="rotate(135 150 150)"><polygon class="ndl" points="112,146 266,150 112,154"/></g><circle cx="150" cy="150" r="16" fill="#15161a" stroke="#9aa0aa" stroke-width="2.5"/><circle cx="150" cy="150" r="5" style="fill:var(--ac)"/></svg>`;
+}
+const PL=(r,p)=>{const a=(135+270*p)*Math.PI/180;return[150+r*Math.cos(a),150+r*Math.sin(a)]},F1=n=>n.toFixed(1),LN=(c,a,b)=>`<line class="${c}" x1="${F1(a[0])}" y1="${F1(a[1])}" x2="${F1(b[0])}" y2="${F1(b[1])}"/>`;
+function faceDial(m,x,hi,st,k,side,th){
+  const F=th==='ferr',fc=F?`url(#fy${side})`:'#ece9de';
+  let s=`<svg viewBox="0 0 300 300"><defs><radialGradient id="fy${side}" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#ffe55a"/><stop offset="1" stop-color="#f2b800"/></radialGradient></defs><circle cx="150" cy="150" r="147" fill="#0d0d0d"/><circle cx="150" cy="150" r="140" fill="${fc}"/>`;
+  if(hi!=null&&hi<x.max){const a=PL(122,hi/x.max),b=PL(122,1),sp=270*(1-hi/x.max);s+=`<path class="dr" d="M${F1(a[0])} ${F1(a[1])}A122 122 0 ${sp>180?1:0} 1 ${F1(b[0])} ${F1(b[1])}"/>`}
+  for(let v=0;v<=x.max+1e-9;v+=st/2){const mj=Math.abs(v/st-Math.round(v/st))<1e-6,p=v/x.max;s+=LN('dk'+(mj?'':' mn'),PL(mj?112:120,p),PL(130,p))}
+  for(let v=0;v<=x.max+1e-9;v+=st){const q=PL(92,v/x.max);s+=`<text class="dx" x="${F1(q[0])}" y="${F1(q[1])}" text-anchor="middle" dominant-baseline="middle">${v/k}</text>`}
+  return s+(F?'':'<rect class="dbx" x="98" y="210" width="104" height="34" rx="3"/>')+`<text class="dv" x="150" y="237" text-anchor="middle">--</text><text class="du" x="150" y="258" text-anchor="middle" style="font-size:12px">${x.u}${k>1?' ×1000':''}</text><text class="dn" x="150" y="274" text-anchor="middle" style="font-size:12px">${x.n}</text><g class="nd" transform="rotate(135 150 150)"><polygon class="ndl" points="112,146 266,150 112,154"/></g><circle cx="150" cy="150" r="16" style="fill:#111;stroke:var(--hot);stroke-width:3"/></svg>`;
+}
+function amgDial(m,x,hi,st,k,side){
+  const A='M62.3 237.7A124 124 0 1 1 237.7 237.7';
+  let s=`<svg viewBox="0 0 300 300"><defs><linearGradient id="ag${side}" gradientUnits="userSpaceOnUse" x1="40" y1="0" x2="260" y2="0"><stop offset="0" stop-color="#7f93b0"/><stop offset=".5" stop-color="#eef3fb"/><stop offset="1" stop-color="#ff2a2a"/></linearGradient></defs><path class="at" d="${A}" style="stroke-width:16"/>`;
+  if(hi!=null&&hi<x.max){const a=PL(138,hi/x.max),b=PL(138,1),sp=270*(1-hi/x.max);s+=`<path class="dr" style="stroke:#ff2a2a;stroke-width:5" d="M${F1(a[0])} ${F1(a[1])}A138 138 0 ${sp>180?1:0} 1 ${F1(b[0])} ${F1(b[1])}"/>`}
+  s+=`<path class="bf" d="${A}" pathLength="100" stroke="url(#ag${side})" stroke-dasharray="0 100" style="stroke-width:16"/>`;
+  for(let v=0;v<=x.max+1e-9;v+=st/2){const mj=Math.abs(v/st-Math.round(v/st))<1e-6,p=v/x.max;s+=LN('dk'+(mj?'':' mn'),PL(mj?92:98,p),PL(106,p))}
+  for(let v=0;v<=x.max+1e-9;v+=st){const q=PL(76,v/x.max);s+=`<text class="tx" x="${F1(q[0])}" y="${F1(q[1])}" text-anchor="middle" dominant-baseline="middle">${v/k}</text>`}
+  return s+`<text class="dv" x="150" y="170" text-anchor="middle">--</text><text class="du" x="150" y="194" text-anchor="middle">${x.u}${k>1?' ×1000':''}</text><text class="dn" x="150" y="272" text-anchor="middle">${x.n}</text></svg>`;
+}
+function ledDial(m,x,hi,st,k){
+  const N=26,w=260/N;let s='<svg viewBox="0 0 300 300">';
+  for(let i=0;i<N;i++){const p=(i+.5)/N,h=14+i*2.2;s+=`<rect class="ls${hi!=null&&p*x.max>=hi?' hot':''}" x="${F1(20+i*w)}" y="${F1(130-h)}" width="${F1(w-3)}" height="${F1(h)}" rx="1.5"/>`}
+  for(let v=0;v<=x.max+1e-9;v+=st){s+=`<text class="tx" x="${F1(20+(w-3)/2+v/x.max*(260-w))}" y="156" text-anchor="middle">${v/k}</text>`}
+  return s+`<text class="dv" x="150" y="240" text-anchor="middle">--</text><text class="du" x="150" y="264" text-anchor="middle">${x.u}${k>1?' ×1000':''}</text><text class="dn" x="150" y="288" text-anchor="middle">${x.n}</text></svg>`;
+}
+function tslDial(m,x,hi,st,k){
+  const Q=(r,p)=>{const a=(120+300*p)*Math.PI/180;return[150+r*Math.cos(a),150+r*Math.sin(a)]},A='M86 260.9A128 128 0 1 1 214 260.9';
+  let s=`<svg viewBox="0 0 300 300"><path class="at" d="${A}" style="stroke-width:5"/>`;
+  if(hi!=null&&hi<x.max){const a=Q(128,hi/x.max),b=Q(128,1),sp=300*(1-hi/x.max);s+=`<path class="dr" style="stroke:var(--hot);stroke-width:5" d="M${F1(a[0])} ${F1(a[1])}A128 128 0 ${sp>180?1:0} 1 ${F1(b[0])} ${F1(b[1])}"/>`}
+  return s+`<path class="tf" d="${A}" pathLength="100" stroke-dasharray="0 100"/><g class="td" transform="rotate(120 150 150)"><circle class="tdot" cx="278" cy="150" r="8"/></g><text class="dv" x="150" y="172" text-anchor="middle">--</text><text class="du" x="150" y="200" text-anchor="middle">${x.u}${k>1?' ×1000':''}</text><text class="dn" x="150" y="236" text-anchor="middle">${x.n}</text></svg>`;
+}
+function f1Dial(m,x,hi,st,k){
+  let s='<svg viewBox="0 0 300 300">';
+  for(let i=0;i<15;i++)s+=`<circle class="fl ${i<5?'g':i<10?'r':'b'}" cx="${F1(25+i*250/14)}" cy="50" r="11"/>`;
+  return s+`<line x1="20" y1="86" x2="280" y2="86" stroke="#2a2e36" stroke-width="2"/><text class="dv" x="150" y="190" text-anchor="middle">--</text><text class="du" x="150" y="224" text-anchor="middle">${x.u}</text><text class="dn" x="150" y="262" text-anchor="middle">${x.n}</text></svg>`;
+}
+function vwDial(m,x,hi,st,k,side){
+  const A='M66.6 233.4A118 118 0 1 1 233.4 233.4';
+  let s=`<svg viewBox="0 0 300 300"><defs><linearGradient id="vg${side}" gradientUnits="userSpaceOnUse" x1="40" y1="0" x2="260" y2="0"><stop offset="0" stop-color="#ff8a00"/><stop offset="1" stop-color="#e2001a"/></linearGradient></defs><circle cx="150" cy="150" r="143" fill="none" stroke="#2a2f3a" stroke-width="2"/><circle cx="150" cy="150" r="132" fill="#0b0c10"/><path class="at" d="${A}" style="stroke-width:14"/>`;
+  if(hi!=null&&hi<x.max){const a=PL(137,hi/x.max),b=PL(137,1),sp=270*(1-hi/x.max);s+=`<path class="dr" style="stroke:var(--hot);stroke-width:4" d="M${F1(a[0])} ${F1(a[1])}A137 137 0 ${sp>180?1:0} 1 ${F1(b[0])} ${F1(b[1])}"/>`}
+  s+=`<path class="bf" d="${A}" pathLength="100" stroke="url(#vg${side})" stroke-dasharray="0 100" style="stroke-width:14"/>`;
+  for(let v=0;v<=x.max+1e-9;v+=st/2){const mj=Math.abs(v/st-Math.round(v/st))<1e-6,p=v/x.max;s+=LN('dk'+(mj?'':' mn'),PL(mj?90:96,p),PL(104,p))}
+  for(let v=0;v<=x.max+1e-9;v+=st){const q=PL(74,v/x.max);s+=`<text class="tx" x="${F1(q[0])}" y="${F1(q[1])}" text-anchor="middle" dominant-baseline="middle">${v/k}</text>`}
+  return s+`<text class="dv" x="150" y="170" text-anchor="middle">--</text><text class="du" x="150" y="194" text-anchor="middle">${x.u}${k>1?' ×1000':''}</text><rect x="130" y="204" width="40" height="3" style="fill:var(--ac)"/><text class="dn" x="150" y="270" text-anchor="middle">${x.n}</text><g class="nd" transform="rotate(135 150 150)"><line x1="254" y1="150" x2="290" y2="150"/></g></svg>`;
+}
+function mclPath(){let sv=document.getElementById('mps');if(!sv){sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.id='mps';sv.setAttribute('style','position:absolute;width:0;height:0;overflow:hidden');sv.innerHTML='<path id="mpp" d="M26 292C60 190 200 52 430 52L985 52"/>';document.body.appendChild(sv)}return document.getElementById('mpp')}
+function mclSVG(){
+  const d=D[cur],x=info(d.L),k=x.max>=1000?1000:1,st=nice(x.max),hi=d.L==='rpm'?S.shift:M[d.L].hi,N=64,pp=mclPath(),L=pp.getTotalLength(),
+  at=l=>{l=Math.min(l,L-1);const a=pp.getPointAtLength(l),b=pp.getPointAtLength(l+1),dx=b.x-a.x,dy=b.y-a.y,m=Math.hypot(dx,dy)||1;return[a.x,a.y,-dy/m,dx/m]};
+  let s='<svg viewBox="0 0 1000 436">';
+  const ed=sg=>{let t='';for(let i=0;i<=90;i++){const q=at(i/90*L);t+=(i?'L':'M')+F1(q[0]+q[2]*sg*40)+' '+F1(q[1]+q[3]*sg*40)}return `<path class="me" d="${t}"/>`};
+  s+=ed(-1)+ed(1);
+  for(let i=0;i<N;i++){const q=at((i+.5)/N*L);s+=`<line class="mt${hi!=null&&(i+.5)/N*x.max>=hi?' hot':''}" x1="${F1(q[0]-q[2]*36)}" y1="${F1(q[1]-q[3]*36)}" x2="${F1(q[0]+q[2]*36)}" y2="${F1(q[1]+q[3]*36)}"/>`}
+  for(let v=0;v<=x.max+1e-9;v+=st){const q=at(v/x.max*L);s+=`<text class="mno" x="${F1(q[0])}" y="${F1(q[1]+10)}" text-anchor="middle">${v/k}</text>`}
+  s+=`<text class="mq" x="990" y="118" text-anchor="end">${x.u.toUpperCase()}${k>1?' ×1000':''}</text><text class="mu" x="330" y="258" text-anchor="end">${info(d.R).u}</text><text class="mv" x="600" y="262" text-anchor="end">--</text><text class="mg" x="810" y="274" text-anchor="middle">-</text>`;
+  [0,1].forEach(i=>{const m=(d.mid[i]||{m:i?'fuel':'cool'}).m,bx=info(m),x0=i?580:100,w=280;
+    s+=`<text class="mq" x="${x0}" y="294">${bx.n}</text>`;
+    for(let j=0;j<32;j++){const z=(j+.5)/32*bx.max,hot=(bx.hi!=null&&z>=bx.hi)||(bx.lo!=null&&z<=bx.lo);s+=`<line class="bt2${hot?' hot':''}" data-b="${i}" x1="${F1(x0+j*w/32)}" y1="302" x2="${F1(x0+j*w/32)}" y2="336"/>`}
+    s+=`<text class="mq" x="${x0}" y="356">0</text><text class="mq" x="${x0+w/2}" y="356" text-anchor="middle">${Math.round(bx.max/2)}</text><text class="mq" x="${x0+w}" y="356" text-anchor="end">${bx.max}</text><text class="bv" data-b="${i}" x="${x0+w+14}" y="334">--</text>`});
+  [['temp','TEMP'],['fuel','FUEL'],['batt','BATT'],['shift','SHIFT'],['data','DATA']].forEach((c,i)=>{const cx=197+i*124;s+=`<g class="chip${c[0]==='data'?' ok':''}" data-c="${c[0]}"><rect x="${cx}" y="368" width="110" height="26" rx="6"/><text x="${cx+55}" y="386">${c[1]}</text></g>`});
+  return s+'<rect class="sb" x="0" y="404" width="1000" height="32"/><text class="sbt s1" x="24" y="427">TRIP 0.0</text><text class="sbt s2" x="500" y="427" text-anchor="middle">TOP 0</text><text class="sbt s3" x="976" y="427" text-anchor="end">--</text></svg>';
+}
+let mclT=0,mclTrip=0,mclTop=0;
+function updMcl(d){
+  const el=$('L'),tm=info(d.L),raw=vals[d.L],ok=raw!=null,v=ok?conv(d.L,raw):0,p=Math.max(0,Math.min(1,v/tm.max));
+  const ls=el._ml||(el._ml=el.querySelectorAll('.mt')),n=Math.round(p*ls.length);
+  ls.forEach((e,i)=>{e.classList.toggle('on',i<n);e.classList.toggle('tip',n>0&&i===n-1)});
+  const sr=vals[d.R],g=vals.gear;
+  el.querySelector('.mv').textContent=sr!=null?conv(d.R,sr).toFixed(M[d.R].d||0):'--';
+  el.querySelector('.mg').textContent=g==null?'-':(g<1?'N':Math.round(g));
+  [0,1].forEach(i=>{const m=(d.mid[i]||{m:i?'fuel':'cool'}).m,bx=info(m),r=vals[m],o=r!=null,w=o?conv(m,r):0,q=Math.max(0,Math.min(1,w/bx.max)),bs=el.querySelectorAll(`.bt2[data-b="${i}"]`),c=Math.round(q*bs.length);
+    bs.forEach((e,j)=>e.classList.toggle('on',j<c));
+    el.querySelector(`.bv[data-b="${i}"]`).textContent=o?w.toFixed(M[m].d||0)+' '+bx.u:'--'});
+  const on=(c,f)=>{const e=el.querySelector(`.chip[data-c="${c}"]`);if(e)e.classList.toggle('on',!!f)};
+  on('temp',vals.cool!=null&&vals.cool>=M.cool.hi);on('fuel',vals.fuel!=null&&vals.fuel<=M.fuel.lo);on('batt',vals.volt!=null&&vals.volt<=M.volt.lo);on('shift',vals.rpm!=null&&vals.rpm>=S.shift);on('data',demo||live);
+  const now=performance.now();if(mclT&&now-mclT<1000&&vals.spd!=null)mclTrip+=vals.spd*(now-mclT)/3.6e6;mclT=now;if(vals.spd>mclTop)mclTop=vals.spd;
+  const f=S.mph?.621371:1;
+  el.querySelector('.s1').textContent='TRIP '+(mclTrip*f).toFixed(1)+(S.mph?' mi':' km');
+  el.querySelector('.s2').textContent='TOP '+Math.round(mclTop*f)+(S.mph?' mph':' km/h');
+  el.querySelector('.s3').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+}
+function pickMcl(){
+  const d=D[cur];while(d.mid.length<2)d.mid.push({m:d.mid.length?'fuel':'cool',t:'bar'});
+  const sel=(id,lab,val)=>`<label>${lab}<select id="${id}">${Object.keys(M).filter(m=>!M[m].derived).map(m=>`<option value="${m}" ${m===val?'selected':''}>${M[m].n}</option>`).join('')}</select></label>`;
+  sheet(`<h3>McLaren cluster</h3>${sel('q0','Tach bar',d.L)}${sel('q1','Big number',d.R)}${sel('q2','Bar 1',d.mid[0].m)}${sel('q3','Bar 2',d.mid[1].m)}<button class="btn pr" id="ok">Done</button>`);
+  const ch=()=>{d.L=$('q0').value;d.R=$('q1').value;d.mid[0].m=$('q2').value;d.mid[1].m=$('q3').value;save();render()};
+  ['q0','q1','q2','q3'].forEach(i=>$(i).onchange=ch);$('ok').onclick=close;
+}
+function supraDial(m,x,hi,st,k,side){
+  const A='M66.6 233.4A118 118 0 1 1 233.4 233.4';
+  let s=`<svg viewBox="0 0 300 300"><circle cx="150" cy="150" r="141" fill="#0d0f13" stroke="#20242c" stroke-width="2"/><path class="at" d="${A}" style="stroke-width:12;stroke:#262a33"/><path class="bf" d="${A}" pathLength="100" stroke="#f4f5f8" stroke-dasharray="0 100" style="stroke-width:12"/>`;
+  if(hi!=null&&hi<x.max){const a=PL(118,hi/x.max),b=PL(118,1),sp=270*(1-hi/x.max);s+=`<path class="dr" style="stroke:#e60012;stroke-width:12;opacity:.8" d="M${F1(a[0])} ${F1(a[1])}A118 118 0 ${sp>180?1:0} 1 ${F1(b[0])} ${F1(b[1])}"/>`}
+  for(let v=0;v<=x.max+1e-9;v+=st/2){const mj=Math.abs(v/st-Math.round(v/st))<1e-6,p=v/x.max;s+=LN('dk'+(mj?'':' mn'),PL(mj?90:97,p),PL(104,p))}
+  for(let v=0;v<=x.max+1e-9;v+=st){const q=PL(76,v/x.max);s+=`<text class="sx" x="${F1(q[0])}" y="${F1(q[1])}" text-anchor="middle" dominant-baseline="middle">${v/k}</text>`}
+  return s+`<rect x="132" y="108" width="36" height="17" rx="3" style="fill:var(--ac)"/><text x="150" y="121" text-anchor="middle" style="fill:#fff;font-size:12px;font-weight:800">GR</text><text class="dv" x="150" y="182" text-anchor="middle">--</text><text class="du" x="150" y="204" text-anchor="middle">${x.u}${k>1?' ×1000':''}</text><text class="dn" x="150" y="272" text-anchor="middle">${x.n}</text><g class="nd" transform="rotate(135 150 150)"><polygon class="mk" points="278,150 292,142 292,158"/></g></svg>`;
+}
+function bugDial(m,x,hi,st,k,side){
+  const B=(r,p)=>{const a=(30+300*p)*Math.PI/180;return[150+r*Math.cos(a),150+r*Math.sin(a)]},A='M257.4 212A124 124 0 1 1 257.4 88';
+  let s=`<svg viewBox="0 0 300 300"><defs><linearGradient id="bg${side}" gradientUnits="userSpaceOnUse" x1="0" y1="260" x2="0" y2="40"><stop offset="0" stop-color="#2a5cff"/><stop offset="1" stop-color="#9cc4ff"/></linearGradient></defs><path class="bo" d="M271.2 220A140 140 0 1 1 271.2 80"/><path class="at" d="${A}" style="stroke-width:10;stroke:#142750"/><path class="bf" d="${A}" pathLength="100" stroke="url(#bg${side})" stroke-dasharray="0 100" style="stroke-width:10"/>`;
+  if(hi!=null&&hi<x.max){const a=B(124,hi/x.max),b=B(124,1),sp=300*(1-hi/x.max);s+=`<path class="dr" style="stroke:var(--hot);stroke-width:10;opacity:.85" d="M${F1(a[0])} ${F1(a[1])}A124 124 0 ${sp>180?1:0} 1 ${F1(b[0])} ${F1(b[1])}"/>`}
+  for(let v=0;v<=x.max+1e-9;v+=st/2){const mj=Math.abs(v/st-Math.round(v/st))<1e-6,p=v/x.max;s+=LN('dk'+(mj?'':' mn'),B(mj?98:104,p),B(112,p))}
+  for(let v=0;v<=x.max+1e-9;v+=st){const q=B(84,v/x.max);s+=`<text class="tx" x="${F1(q[0])}" y="${F1(q[1])}" text-anchor="middle" dominant-baseline="middle">${v/k}</text>`}
+  return s+`<text class="dv" x="150" y="172" text-anchor="middle">--</text><text class="du" x="150" y="196" text-anchor="middle">${x.u}${k>1?' ×1000':''}</text><text class="dn" x="150" y="270" text-anchor="middle">${x.n}</text><g class="nd" transform="rotate(30 150 150)"><line x1="258" y1="150" x2="292" y2="150"/></g></svg>`;
+}
+function bad(m,raw){const hi=m==='rpm'?S.shift:M[m].hi;return raw!=null&&((hi!=null&&raw>=hi)||(M[m].lo!=null&&raw<=M[m].lo))}
+function updDial(el,m,th){
+  const x=info(m),raw=vals[m],ok=raw!=null,v=ok?conv(m,raw):0,p=Math.max(0,Math.min(1,v/x.max));
+  el.querySelector('.dv').textContent=ok?v.toFixed(M[m].d||0):'--';
+  el.classList.toggle('bad',bad(m,raw));
+  if(th==='lambo'||th==='f1'){const sg=el._s||(el._s=el.querySelectorAll(th==='f1'?'.fl':'.sg')),n=Math.round(p*sg.length);sg.forEach((e,i)=>e.classList.toggle('on',i<n))}
+  else if(th==='dodge'||th==='ferr'||th==='jdm'){el.querySelector('.nd').setAttribute('transform',`rotate(${135+270*p} 150 150)`)}else if(th==='bug'){el.querySelector('.bf').setAttribute('stroke-dasharray',`${100*p} 100`);el.querySelector('.nd').setAttribute('transform',`rotate(${30+300*p} 150 150)`)}else if(th==='vw'||th==='supra'){el.querySelector('.bf').setAttribute('stroke-dasharray',`${100*p} 100`);el.querySelector('.nd').setAttribute('transform',`rotate(${135+270*p} 150 150)`)}else if(th==='bmw'||th==='amg'){el.querySelector('.bf').setAttribute('stroke-dasharray',`${100*p} 100`)}else{el.querySelector('.af').setAttribute('stroke-dasharray',`${100*p} 100`);el.querySelector('.nd').setAttribute('transform',`rotate(${135+270*p} 150 150)`)}
+}
+function midHTML(s,i){
+  const x=info(s.m);
+  return s.t==='bar'?`<div class="mi bar" data-k="${i}"><div class="r"><span class="l">${x.n}</span><span class="v">--</span></div><div class="tk"><div class="f"></div></div></div>`
+  :`<div class="mi num" data-k="${i}"><span class="l">${x.n}</span><span class="v">--</span><span class="u">${x.u}</span></div>`;
+}
+function paint(){
+  const d=D[cur];if(d.th==='mcl')updMcl(d);else{updDial($('L'),d.L,d.th);updDial($('R'),d.R,d.th)}
+  document.querySelectorAll('#mid .mi').forEach(el=>{
+    const s=d.mid[el.dataset.k];if(!s)return;
+    const x=info(s.m),raw=vals[s.m],ok=raw!=null,v=ok?conv(s.m,raw):0,p=Math.max(0,Math.min(1,v/x.max));
+    let t=ok?v.toFixed(M[s.m].d||0):'--';if(s.m==='gear'&&ok&&v<1)t='N';
+    const f=el.querySelector('.f');
+    el.querySelector('.v').textContent=f&&ok?t+' '+x.u:t;
+    if(f)f.style.width=p*100+'%';
+    el.classList.toggle('bad',bad(s.m,raw));
+  });
+  $('app').classList.toggle('shift',vals.rpm!=null&&vals.rpm>=S.shift&&!edit);
+}
+function render(){
+  const d=D[cur];$('app').dataset.th=d.th;$('app').classList.toggle('edit',edit);
+  ['L','R'].forEach(k=>{$(k)._s=null;$(k)._ml=null;$(k).innerHTML=dial(d[k],d.th,k)});
+  $('mid').innerHTML=d.mid.map(midHTML).join('')+(edit&&d.mid.length<4?'<div class="mi add" data-k="+">+</div>':'');
+  $('tabs').innerHTML='';
+  D.forEach((e,i)=>{const b=document.createElement('button');b.className='btn'+(i===cur?' sel':'');b.textContent=e.name;b.onclick=()=>{cur=i;save();render()};$('tabs').append(b)});
+  $('be').textContent=edit?'Done':'Edit';$('be').classList.toggle('pr',edit);
+  paint();
+}
+$('app').addEventListener('click',e=>{const t=e.target.closest('[data-k]');if(edit&&t&&!$('sh').classList.contains('o'))pick(t.dataset.k)});
+
+/* sheets */
+function sheet(h){$('shc').innerHTML=h;$('sh').classList.add('o')}
+function close(){$('sh').classList.remove('o')}
+$('sh').onclick=e=>{if(e.target.id==='sh')close()};
+const seg=(n,o,v)=>`<div class="row">${o.map(a=>`<button class="btn ${a[0]==v?'sel':''}" data-${n}="${a[0]}">${a[1]}</button>`).join('')}</div>`;
+function pick(k){if(D[cur].th==='mcl')return pickMcl();
+  const d=D[cur];
+  if(k==='+'){d.mid.push({m:'cool',t:'bar'});save();render();return pick(String(d.mid.length-1))}
+  const dl=k==='L'||k==='R',s=dl?null:d.mid[k],mm=dl?d[k]:s.m;
+  sheet(`<h3>${dl?'Dial':'Item'}</h3><label>Reading<select id="sm">${Object.keys(M).filter(m=>!(dl&&M[m].derived)).map(m=>`<option value="${m}" ${m===mm?'selected':''}>${M[m].n}</option>`).join('')}</select></label>
+  ${dl?'':'<label>Style</label>'+seg('t',[['num','Number'],['bar','Bar']],s.t)}
+  <div class="row">${dl?'':'<button class="btn dg" id="rm">Remove</button>'}<button class="btn pr" id="ok">Done</button></div>`);
+  $('sm').onchange=e=>{if(dl)d[k]=e.target.value;else s.m=e.target.value;save();render()};
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{s.t=b.dataset.t;save();render();pick(k)});
+  if(!dl)$('rm').onclick=()=>{d.mid.splice(+k,1);save();render();close()};
+  $('ok').onclick=close;
+}
+function dashOpts(){
+  const d=D[cur];
+  sheet(`<h3>Dashboard</h3><label>Name<input type="text" id="dn" maxlength="14" value="${d.name.replace(/"/g,'&quot;')}"></label>
+  <label>Theme</label>${seg('th',[['lambo','Lambo segments'],['audi','Audi needles'],['dodge','Dodge analog'],['amg','AMG arc'],['f1','F1 wheel'],['vw','VW Sport'],['supra','Toyota GR'],['bug','Bugatti'],['mcl','McLaren']],d.th)}
+  <div class="row"><button class="btn" id="m1">Move left</button><button class="btn" id="m2">Move right</button></div>
+  <div class="row"><button class="btn" id="nw">New</button><button class="btn" id="dp">Duplicate</button></div>
+  <div class="row"><button class="btn dg" id="dl">Delete</button><button class="btn pr" id="ok">Done</button></div>`);
+  $('dn').oninput=e=>{d.name=e.target.value||'Dash';save();render()};
+  document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{d.th=b.dataset.th;save();render();dashOpts()});
+  const mv=n=>{const j=cur+n;if(j<0||j>=D.length)return;[D[cur],D[j]]=[D[j],D[cur]];cur=j;save();render()};
+  $('m1').onclick=()=>mv(-1);$('m2').onclick=()=>mv(1);
+  $('nw').onclick=()=>{D.push({name:'Dash '+(D.length+1),th:d.th,L:'spd',R:'rpm',mid:[{m:'cool',t:'bar'},{m:'thr',t:'bar'}]});cur=D.length-1;save();render();dashOpts()};
+  $('dp').onclick=()=>{const c=JSON.parse(JSON.stringify(d));c.name=c.name.slice(0,10)+' 2';D.push(c);cur=D.length-1;save();render();dashOpts()};
+  $('dl').onclick=()=>{if(D.length<2)return;D.splice(cur,1);cur=Math.max(0,cur-1);save();render();close()};
+  $('ok').onclick=close;
+}
+function settings(){
+  sheet(`<h3>Settings</h3><label>Shift light at (rpm)<input type="number" id="sr" value="${S.shift}" step="100" min="2000" max="12000"></label>
+  <label>Speed unit</label>${seg('u',[['kmh','km/h'],['mph','mph']],S.mph?'mph':'kmh')}
+  <button class="btn dg" id="rs">Reset all dashboards</button><button class="btn pr" id="ok">Done</button>`);
+  $('sr').onchange=e=>{S.shift=+e.target.value||6500;save();render()};
+  document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{S.mph=b.dataset.u==='mph';save();render();settings()});
+  $('rs').onclick=()=>{D=JSON.parse(JSON.stringify(PRESETS));cur=0;save();render();close()};
+  $('ok').onclick=close;
+}
+function connectSheet(){
+  sheet(`<h3>Data source</h3><p class="n">Plug in a Bluetooth LE ELM327 adapter, turn the ignition on, then pick it from the list. Needs Chrome on Android. Classic-Bluetooth adapters and iPhone browsers aren’t supported.</p>
+  <button class="btn pr" id="cb">Connect adapter</button><button class="btn" id="cd">${demo?'Demo is running':'Use demo data'}</button>${live?'<button class="btn dg" id="cx">Disconnect</button>':''}`);
+  $('cb').onclick=()=>{close();connectBLE()};
+  $('cd').onclick=()=>{disconnect();startDemo();close()};
+  if(live)$('cx').onclick=()=>{disconnect();status('Offline',false);close()};
+}
+function status(t,on){const e=$('st');e.textContent=t;e.className='pill'+(on?' on':'')}
+
+/* gear estimate */
+let GR=[];
+function calcGear(){
+  const r=vals.rpm,s=vals.spd;if(r==null||s==null||s<8||r<900)return;
+  const q=r/s,c=GR.findIndex(g=>Math.abs(q-g)/g<.1);
+  if(c>=0)GR[c]=GR[c]*.9+q*.1;else if(GR.length<8)GR.push(q);
+  GR.sort((a,b)=>b-a);const i=GR.findIndex(g=>Math.abs(q-g)/g<.1);vals.gear=i<0?null:i+1;
+}
+
+/* demo */
+let demoT=null;
+function startDemo(){
+  demo=true;status('Demo',true);clearInterval(demoT);
+  const R=[180,110,78,57,43,37],G=[0,40,70,100,140,185],t0=performance.now();
+  demoT=setInterval(()=>{
+    const t=(performance.now()-t0)/1000,sp=Math.max(0,110+105*Math.sin(t/7)),
+    g=G.filter(x=>sp>=x).length-1,rpm=Math.max(850,sp*R[g]+Math.sin(t*9)*25),th=Math.max(0,Math.min(100,Math.cos(t/7)*60+25));
+    vals={rpm,spd:sp,gear:g+1,cool:88+Math.sin(t/40)*6,oil:96+Math.sin(t/50)*5,iat:32+Math.sin(t/30)*4,thr:th,load:th*.8+10,fuel:62-(t/120)%40,volt:14.1+Math.sin(t)*.1,map:35+th*.9,maf:4+th*1.6};
+    paint();
+  },60);
+}
+
+/* bluetooth */
+let dev=null,wr=null,buf='',pend=null;
+function disconnect(){demo=false;clearInterval(demoT);live=false;try{if(dev&&dev.gatt.connected)dev.gatt.disconnect()}catch(e){}dev=null}
+const enc=new TextEncoder();
+function send(c){
+  return new Promise(async res=>{
+    buf='';const to=setTimeout(()=>{pend=null;res('')},3000);
+    pend=r=>{clearTimeout(to);res(r)};
+    const d=enc.encode(c+'\r');
+    try{for(let i=0;i<d.length;i+=20){const ch=d.slice(i,i+20);await(wr.properties.writeWithoutResponse?wr.writeValueWithoutResponse(ch):wr.writeValue(ch))}}
+    catch(e){clearTimeout(to);pend=null;res('')}
+  });
+}
+async function connectBLE(){
+  if(!navigator.bluetooth){sheet('<h3>Bluetooth not available</h3><p class="n">This browser can’t use Web Bluetooth. Open this page directly in Chrome on Android (not inside another app) and use a BLE OBD2 adapter.</p><button class="btn pr" id="ok">OK</button>');$('ok').onclick=close;return}
+  try{
+    status('Pairing…',false);
+    const U=['0000fff0-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb','000018f0-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2','0000ae00-0000-1000-8000-00805f9b34fb'];
+    dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:U});
+    clearInterval(demoT);demo=false;
+    const srv=await dev.gatt.connect();let nf=null;wr=null;
+    for(const sv of await srv.getPrimaryServices()){for(const c of await sv.getCharacteristics()){
+      if(c.properties.notify&&!nf)nf=c;if((c.properties.write||c.properties.writeWithoutResponse)&&!wr)wr=c}}
+    if(!nf||!wr)throw new Error('No serial characteristic found');
+    await nf.startNotifications();
+    const dec=new TextDecoder();
+    nf.addEventListener('characteristicvaluechanged',e=>{buf+=dec.decode(e.target.value);if(buf.includes('>')&&pend){const f=pend;pend=null;f(buf)}});
+    dev.addEventListener('gattserverdisconnected',()=>{live=false;status('Offline',false)});
+    for(const c of ['ATZ','ATE0','ATL0','ATS0','ATH0','ATSP0'])await send(c);
+    live=true;vals={};GR=[];status('Live',true);poll();
+  }catch(err){
+    live=false;status('Offline',false);
+    if(!/cancel|chosen/i.test(err.message)){sheet(`<h3>Couldn’t connect</h3><p class="n">${err.message}. Check the adapter is powered, the ignition is on and no other app is using it.</p><button class="btn pr" id="ok">OK</button>`);$('ok').onclick=close}
+  }
+}
+async function poll(){
+  while(live){
+    const d=D[cur],used=[d.L,d.R,...d.mid.map(s=>s.m)];
+    if(used.includes('gear')||d.th==='mcl')used.push('rpm','spd');if(d.th==='mcl')used.push('volt');
+    const ms=[...new Set(used)].filter(m=>M[m].pid);
+    for(const m of ms){
+      if(!live)return;
+      const r=(await send(M[m].pid)).replace(/[\s>]/g,'').toUpperCase(),i=r.indexOf('41'+M[m].pid.slice(2));
+      if(i<0){vals[m]=null}else{const h=r.slice(i+4),b=[];for(let j=0;j+1<h.length;j+=2)b.push(parseInt(h.substr(j,2),16));vals[m]=M[m].f(b)}
+      calcGear();paint();
+    }
+    if(!ms.length)await new Promise(r=>setTimeout(r,300));
+  }
+}
+
+/* wiring */
+$('bc').onclick=connectSheet;
+$('be').onclick=()=>{edit=!edit;render()};
+$('bs').onclick=settings;
+$('bd').onclick=dashOpts;
+$('bf').onclick=()=>{try{if(document.fullscreenElement){document.exitFullscreen()}else{document.documentElement.requestFullscreen().then(()=>{try{screen.orientation.lock('landscape')}catch(e){}}).catch(()=>{})}}catch(e){}};
+render();startDemo();
+</script>
+</body>
+</html>
